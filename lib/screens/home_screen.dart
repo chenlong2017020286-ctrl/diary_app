@@ -188,6 +188,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openWrite(),
+        icon: const Icon(Icons.edit),
+        label: const Text('写日记'),
+      ),
     );
   }
 

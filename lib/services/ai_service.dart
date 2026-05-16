@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/chat_message.dart';
 import '../models/diary_entry.dart';
 import 'api_config_service.dart';
 
@@ -127,6 +128,55 @@ $entriesText
       context: recentEntries,
     );
   }
+
+  Future<DiarySummary?> summarizeToDiary(
+      List<ChatMessage> messages) async {
+    if (messages.isEmpty) return null;
+
+    final convo = messages.map((m) =>
+        '${m.isUser ? '用户' : '小暖'}: ${m.text}').join('\n');
+
+    final resp = await chat(
+      '以下是一段对话记录：\n\n$convo\n\n'
+      '请基于这段对话，生成一篇日记。严格按以下JSON格式返回（不要返回其他内容）：\n'
+      '{"mood":"happy|neutral|sad|veryHappy|verySad","content":"日记正文","tags":["标签1","标签2"]}\n\n'
+      '要求：\n'
+      '- mood 从 happy/neutral/sad/veryHappy/verySad 中选一个最符合用户情绪状态的\n'
+      '- content 以第一人称写，150字以内，语气自然像自己写的日记\n'
+      '- tags 提取2-4个关键词作为标签\n'
+      '- 只返回JSON，不要其他文字',
+    );
+
+    if (resp.hasError) return null;
+
+    try {
+      // Extract JSON from response (handle markdown code blocks)
+      var json = resp.content.trim();
+      if (json.startsWith('```')) {
+        json = json.replaceAll(RegExp(r'```\w*\n?'), '').trim();
+      }
+      final data = jsonDecode(json) as Map<String, dynamic>;
+      return DiarySummary(
+        moodName: data['mood'] as String? ?? 'neutral',
+        content: data['content'] as String? ?? '',
+        tags: (data['tags'] as List<dynamic>?)?.cast<String>() ?? [],
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+class DiarySummary {
+  final String moodName;
+  final String content;
+  final List<String> tags;
+
+  const DiarySummary({
+    required this.moodName,
+    required this.content,
+    required this.tags,
+  });
 }
 
 class AiResponse {

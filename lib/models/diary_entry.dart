@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+
 import 'mood.dart';
 
 class DiaryEntry {
@@ -10,7 +12,7 @@ class DiaryEntry {
     this.aiReflection,
     DateTime? createdAt,
     DateTime? updatedAt,
-  })  : id = id ?? _generateId(),
+  })  : id = id ?? const Uuid().v4(),
         tags = tags ?? [],
         createdAt = createdAt ?? DateTime.now(),
         updatedAt = updatedAt ?? DateTime.now();
@@ -23,15 +25,6 @@ class DiaryEntry {
   final String? aiReflection;
   final DateTime createdAt;
   final DateTime updatedAt;
-
-  static String _generateId() {
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    final buf = StringBuffer();
-    for (var i = 0; i < 8; i++) {
-      buf.write(chars[DateTime.now().microsecondsSinceEpoch % chars.length]);
-    }
-    return buf.toString();
-  }
 
   Map<String, dynamic> toJson() => {
         'id': id,

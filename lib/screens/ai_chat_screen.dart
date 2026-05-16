@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../models/diary_entry.dart';
+import '../models/chat_message.dart';
+import '../models/mood.dart';
 import '../services/ai_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/chat_bubble.dart';
+import 'write_screen.dart';
 
 class AiChatScreen extends StatefulWidget {
   const AiChatScreen({super.key});
@@ -17,6 +20,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   final _scrollCtrl = ScrollController();
   final _messages = <ChatMessage>[];
   bool _loading = false;
+  bool _summarizing = false;
 
   static const _suggestions = [
     '帮我回顾今天',
@@ -63,6 +67,39 @@ class _AiChatScreenState extends State<AiChatScreen> {
     }
   }
 
+  Future<void> _summarizeToDiary() async {
+    if (_messages.isEmpty || _summarizing) return;
+    setState(() => _summarizing = true);
+
+    final summary = await AiService.instance.summarizeToDiary(_messages);
+
+    if (!mounted) return;
+    setState(() => _summarizing = false);
+
+    if (summary == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('生成失败，请先配置 API Key 或再试一次')),
+      );
+      return;
+    }
+
+    final mood = Mood.values.cast<Mood?>().firstWhere(
+          (m) => m?.name == summary.moodName,
+          orElse: () => null,
+        );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WriteScreen(
+          preMood: mood,
+          preContent: summary.content,
+          preTags: summary.tags,
+        ),
+      ),
+    );
+  }
+
   void _scrollToBottom() {
     Future.delayed(const Duration(milliseconds: 100), () {
       if (_scrollCtrl.hasClients) {
@@ -78,7 +115,26 @@ class _AiChatScreenState extends State<AiChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AI 陪伴对话')),
+      appBar: AppBar(
+        title: const Text('AI 陪伴对话'),
+        actions: [
+          if (_messages.isNotEmpty)
+            _summarizing
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : TextButton.icon(
+                    onPressed: _summarizeToDiary,
+                    icon: const Icon(Icons.auto_awesome, size: 16),
+                    label: const Text('生成日记', style: TextStyle(fontSize: 13)),
+                  ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -201,12 +257,4 @@ class _AiChatScreenState extends State<AiChatScreen> {
       ),
     );
   }
-}
-
-class ChatMessage {
-  final String text;
-  final bool isUser;
-  final bool isError;
-
-  ChatMessage({required this.text, required this.isUser, this.isError = false});
 }

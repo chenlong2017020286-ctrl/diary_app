@@ -8,10 +8,18 @@ import '../theme/app_theme.dart';
 import '../widgets/mood_picker.dart';
 
 class WriteScreen extends StatefulWidget {
-  const WriteScreen({super.key, this.entry, this.preMood});
+  const WriteScreen({
+    super.key,
+    this.entry,
+    this.preMood,
+    this.preContent,
+    this.preTags,
+  });
 
   final DiaryEntry? entry;
   final Mood? preMood;
+  final String? preContent;
+  final List<String>? preTags;
 
   @override
   State<WriteScreen> createState() => _WriteScreenState();
@@ -41,8 +49,10 @@ class _WriteScreenState extends State<WriteScreen> {
       _contentCtrl.text = e.content;
       _tags.addAll(e.tags);
       _aiFollowUp = e.aiReflection;
-    } else if (widget.preMood != null) {
-      _mood = widget.preMood;
+    } else {
+      if (widget.preMood != null) _mood = widget.preMood;
+      if (widget.preContent != null) _contentCtrl.text = widget.preContent!;
+      if (widget.preTags != null) _tags.addAll(widget.preTags!);
     }
   }
 
